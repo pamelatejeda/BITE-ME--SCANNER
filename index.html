@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bite Me Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+body {
+  background:#080808;
+  color:white;
+  font-family:Arial,sans-serif;
+  text-align:center;
+  padding:25px;
+}
+h1 { letter-spacing:5px; }
+.lime { color:#d9f000; }
+.card {
+  max-width:430px;
+  margin:25px auto;
+  padding:25px;
+  background:#1b1b1b;
+  border:1px solid #d9f000;
+  border-radius:18px;
+}
+button {
+  background:#d9f000;
+  color:#080808;
+  border:0;
+  padding:14px 20px;
+  border-radius:9px;
+  font-weight:bold;
+}
+#reader { width:100%; margin:20px auto; }
+</style>
+</head>
+
+<body>
+<div class="card">
+  <h1>BITE ME</h1>
+  <p class="lime">ESCÁNER DE CLIENTES</p>
+  <p>Escanea el QR personal del cliente</p>
+
+  <button onclick="iniciar()">ABRIR CÁMARA</button>
+
+  <div id="reader"></div>
+  <p id="resultado" class="lime"></p>
+</div>
+
+<script>
+let scanner;
+let procesando = false;
+
+function iniciar() {
+  procesando = false;
+  scanner = new Html5Qrcode("reader");
+
+  scanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 230 },
+
+    function(texto) {
+      if (procesando) return;
+      procesando = true;
+
+      let codigo = "";
+
+      try {
+        const url = new URL(texto);
+        codigo = url.searchParams.get("id") || texto;
+      } catch(e) {
+        codigo = texto.trim();
+      }
+
+      if (!codigo) {
+        document.getElementById("resultado").textContent =
+          "No se encontró el código del cliente.";
+        procesando = false;
+        return;
+      }
+
+      document.getElementById("resultado").textContent =
+        "Cliente encontrado. Abriendo administración...";
+
+        const adminURL =
+  "https://script.google.com/macros/s/AKfycby_OiAYIPZg0BREi9clNjYu1BinkLHitZpBR3UhyE3oOPouTmpnwwk_oQ8QPaUD1sVj/exec?page=admin&id="
+  + encodeURIComponent(codigo);
+
+      scanner.stop().then(function() {
+        scanner.clear();
+        window.location.href = adminURL;
+      }).catch(function() {
+        window.location.href = adminURL;
+      });
+    },
+
+    function() {}
+  ).catch(function(error) {
+    document.getElementById("resultado").textContent =
+      "No se pudo abrir la cámara. Revisa los permisos.";
+  });
+}
+</script>
+</body>
+</html>
+
